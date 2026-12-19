@@ -1,5 +1,6 @@
 import hmac
 import unittest
+from unittest.mock import patch
 
 from verification import verify_webhook
 
@@ -14,6 +15,18 @@ class VerificationTests(unittest.TestCase):
 
     def check(self, now=1700000000, **options):
         return verify_webhook(self.body, self.headers, self.secret, now=now, **options)
+
+    def test_size_limit_is_inclusive_and_precedes_hashing(self):
+        self.assertTrue(self.check(max_body_bytes=len(self.body)))
+        with patch("verification.hmac.new") as mac:
+            self.assertFalse(self.check(max_body_bytes=len(self.body) - 1))
+            self.assertFalse(self.check(max_body_bytes=0))
+            mac.assert_not_called()
+
+    def test_invalid_size_limit(self):
+        for limit in (-1, False, 1.5, "10"):
+            with self.subTest(limit=limit), self.assertRaises(ValueError):
+                self.check(max_body_bytes=limit)
 
     def test_raw_bytes_and_secret(self):
         self.assertTrue(self.check())
