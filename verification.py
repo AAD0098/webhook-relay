@@ -12,10 +12,15 @@ import re
 import time
 
 
-def verify_webhook(body, headers, secret, *, tolerance=300, now=None):
+def verify_webhook(body, headers, secret, *, tolerance=300, now=None, max_body_bytes=None):
     """Return False for malformed requests. The shared secret must be nonempty bytes."""
     if not isinstance(body, bytes) or not isinstance(secret, bytes) or not secret:
         return False
+    if max_body_bytes is not None:
+        if type(max_body_bytes) is not int or max_body_bytes < 0:
+            raise ValueError("max_body_bytes must be a nonnegative integer or None")
+        if len(body) > max_body_bytes:
+            return False
     if type(tolerance) not in (float, int) or not math.isfinite(tolerance) or tolerance < 0:
         raise ValueError("tolerance must be finite and nonnegative")
 
